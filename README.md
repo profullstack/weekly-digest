@@ -37,7 +37,7 @@ What the site owns (storage, who is subscribed, which numbers it has):
 - **Bounces:** keep the Resend id of every send; sweep `resendLastEvent()` a day later and mark
   `bounced`/`complained`/`suppressed` addresses suppressed for good.
 
-Ranking: `score = views + 8 clicks + 15 votes + 10 comments + 12 installs + 25 if new this week`
+Ranking: `score = views + 8 clicks + 12 new follows + 2 new posts + 15 votes + 10 comments + 12 installs + 25 if new this week`
 (override with `weights`). Zero-activity listings are dropped, so a quiet week sends a shorter list.
 
 Used by: saasrow (first). MIT.

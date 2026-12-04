@@ -4,8 +4,8 @@
  * comments, installs) and whether the listing was approved inside the window;
  * nothing here invents a number.
  *
- *   score = views*w.views + clicks*w.clicks + votes*w.votes
- *         + comments*w.comments + installs*w.installs + (isNew ? w.isNew : 0)
+ *   score = views*w.views + clicks*w.clicks + follows*w.follows + posts*w.posts
+ *         + votes*w.votes + comments*w.comments + installs*w.installs + (isNew ? w.isNew : 0)
  *
  * A listing with no activity at all scores 0 and is left out, so a quiet week
  * gives a shorter list rather than a padded one.
@@ -14,6 +14,8 @@
 export const DEFAULT_WEIGHTS = Object.freeze({
   views: 1,
   clicks: 8,
+  follows: 12,
+  posts: 2,
   votes: 15,
   comments: 10,
   installs: 12,
@@ -27,6 +29,8 @@ export function scoreListing(l, weights = DEFAULT_WEIGHTS) {
   return (
     num(l.views) * w.views +
     num(l.clicks) * w.clicks +
+    num(l.follows) * w.follows +
+    num(l.posts) * w.posts +
     num(l.votes) * w.votes +
     num(l.comments) * w.comments +
     num(l.installs) * w.installs +
@@ -48,8 +52,10 @@ export function rankListings(listings, { limit = 10, weights, exclude } = {}) {
     .sort(
       (a, b) =>
         b.score - a.score ||
+        num(b.follows) - num(a.follows) ||
         num(b.votes) - num(a.votes) ||
         num(b.clicks) - num(a.clicks) ||
+        num(b.posts) - num(a.posts) ||
         String(a.title ?? '').localeCompare(String(b.title ?? '')),
     )
     .slice(0, Math.max(0, limit))

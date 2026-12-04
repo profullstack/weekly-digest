@@ -46,6 +46,20 @@ test('rankListings uses real signals, drops zero activity, breaks ties stably', 
   assert.equal(scoreListing({ views: -5, clicks: 'x' }), 0)
 })
 
+test('ranking and owner metrics support weekly follows and posts', () => {
+  const ranked = rankListings([
+    { id: 'posts', title: 'Posts', posts: 15 },
+    { id: 'follows', title: 'Follows', follows: 3 },
+  ])
+  assert.deepEqual(ranked.map((item) => item.id), ['follows', 'posts'])
+  const out = renderDigest({
+    site: { name: 'RSSAmp', url: 'https://rssamp.com' },
+    owned: [{ title: 'My profile', follows: 3, posts: 15 }],
+    links: { unsubscribe: 'https://rssamp.com/newsletter/unsubscribe?u=u&t=t' },
+  })
+  assert.ok(out.text.includes('This week: 3 new follows · 15 new posts'))
+})
+
 test('unsubscribe headers are RFC 8058 one-click', () => {
   const h = unsubscribeHeaders({ url: 'https://x.test/u?t=1', mailto: 'unsub@x.test' })
   assert.equal(h['List-Unsubscribe'], '<https://x.test/u?t=1>, <mailto:unsub@x.test?subject=unsubscribe>')

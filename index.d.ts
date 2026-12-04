@@ -4,14 +4,14 @@ export function sendTime(now?: Date, schedule?: Schedule): Date
 export function isDue(now?: Date, schedule?: Schedule): boolean
 export function weekWindow(end?: Date): { since: Date; until: Date }
 
-export interface Weights { views?: number; clicks?: number; votes?: number; comments?: number; installs?: number; isNew?: number }
+export interface Weights { views?: number; clicks?: number; follows?: number; posts?: number; votes?: number; comments?: number; installs?: number; isNew?: number }
 export const DEFAULT_WEIGHTS: Required<Weights>
-export interface Signals { id: string | number; title?: string; views?: number; clicks?: number; votes?: number; comments?: number; installs?: number; isNew?: boolean; [k: string]: unknown }
+export interface Signals { id: string | number; title?: string; views?: number; clicks?: number; follows?: number; posts?: number; votes?: number; comments?: number; installs?: number; isNew?: boolean; [k: string]: unknown }
 export function scoreListing(l: Signals, weights?: Weights): number
 export function rankListings<T extends Signals>(listings: T[], opts?: { limit?: number; weights?: Weights; exclude?: (l: T) => boolean }): Array<T & { score: number; rank: number }>
 
 export interface TopItem { rank?: number; title: string; url: string; tagline?: string; category?: string; logo?: string; isNew?: boolean }
-export interface OwnedItem { title: string; url?: string; statusLabel?: string; statusTone?: 'live' | 'hidden' | 'review' | 'off'; views?: number; clicks?: number; installs?: number; votes?: number; comments?: number; reviews?: number; note?: string; cta?: { label: string; url: string } }
+export interface OwnedItem { title: string; url?: string; statusLabel?: string; statusTone?: 'live' | 'hidden' | 'review' | 'off'; views?: number; clicks?: number; follows?: number; posts?: number; installs?: number; votes?: number; comments?: number; reviews?: number; note?: string; cta?: { label: string; url: string } }
 export interface DigestInput {
   site: { name: string; url: string; accent?: string }
   issue?: { key?: string; dateLabel?: string }
