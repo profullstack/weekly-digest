@@ -63,7 +63,7 @@ export function renderDigest(input) {
       t.push(`  This week: ${fmt(o.views)} views, ${fmt(o.clicks)} clicks, ${fmt(o.votes)} upvotes`)
       if (o.note) t.push(`  ${o.note}`)
       if (o.cta?.url) t.push(`  ${o.cta.label}: ${safeUrl(o.cta.url)}`)
-      if (o.url) t.push(`  Manage: ${safeUrl(o.url)}`)
+      if (o.url && o.url !== o.cta?.url) t.push(`  Manage: ${safeUrl(o.url)}`)
     }
     if (upgrade?.url) t.push('', `${upgrade.label}${upgrade.note ? ` (${upgrade.note})` : ''}: ${safeUrl(upgrade.url)}`)
     t.push('')
