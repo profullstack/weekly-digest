@@ -1,6 +1,6 @@
 {
   "name": "@profullstack/weekly-digest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Weekly \"top listings + your listings\" digest for directory sites: real-signal ranking, email rendering, RFC 8058 one-click unsubscribe, bounce suppression and throttled Resend batches.",
   "keywords": ["email", "newsletter", "digest", "directory", "list-unsubscribe", "resend", "profullstack"],
