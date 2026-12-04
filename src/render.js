@@ -25,6 +25,17 @@ const clip = (s, n) => {
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
 }
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
+const METRICS = [
+  ['views', 'views'],
+  ['clicks', 'clicks'],
+  ['installs', 'installs'],
+  ['votes', 'upvotes'],
+  ['comments', 'comments'],
+  ['reviews', 'reviews'],
+]
+const ownerMetrics = (o) =>
+  METRICS.filter(([key]) => o[key] !== undefined && o[key] !== null && Number.isFinite(Number(o[key])))
+    .map(([key, label]) => [fmt(o[key]), label])
 
 const TONES = { live: '#15803d', hidden: '#b45309', review: '#2563eb', off: '#6b7280' }
 
@@ -60,7 +71,8 @@ export function renderDigest(input) {
     t.push(owned.length === 1 ? 'YOUR LISTING' : 'YOUR LISTINGS', '')
     for (const o of owned) {
       t.push(`- ${clip(o.title, 80)}: ${o.statusLabel ?? ''}`)
-      t.push(`  This week: ${fmt(o.views)} views, ${fmt(o.clicks)} clicks, ${fmt(o.votes)} upvotes`)
+      const metrics = ownerMetrics(o)
+      t.push(metrics.length ? `  This week: ${metrics.map(([n, label]) => `${n} ${label}`).join(' · ')}` : '  No weekly activity is tracked for this listing yet.')
       if (o.note) t.push(`  ${o.note}`)
       if (o.cta?.url) t.push(`  ${o.cta.label}: ${safeUrl(o.cta.url)}`)
       if (o.url && o.url !== o.cta?.url) t.push(`  Manage: ${safeUrl(o.url)}`)
@@ -114,7 +126,9 @@ export function renderDigest(input) {
         `<tr><td style="padding:8px 28px;"><div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;">`,
         `<div><a href="${esc(safeUrl(o.url))}" style="color:#111827;font-weight:600;text-decoration:none;">${esc(clip(o.title, 80))}</a>`,
         ` <span style="color:${tone};font-size:12px;font-weight:600;">&#9679; ${esc(o.statusLabel ?? '')}</span></div>`,
-        `<div style="color:#4b5563;font-size:13px;margin-top:4px;">This week: <b>${fmt(o.views)}</b> views &middot; <b>${fmt(o.clicks)}</b> clicks &middot; <b>${fmt(o.votes)}</b> upvotes</div>`,
+        ownerMetrics(o).length
+          ? `<div style="color:#4b5563;font-size:13px;margin-top:4px;">This week: ${ownerMetrics(o).map(([n, label]) => `<b>${n}</b> ${esc(label)}`).join(' &middot; ')}</div>`
+          : '<div style="color:#6b7280;font-size:13px;margin-top:4px;">No weekly activity is tracked for this listing yet.</div>',
         o.note ? `<div style="color:#6b7280;font-size:13px;margin-top:4px;">${esc(o.note)}</div>` : '',
         o.cta?.url
           ? `<div style="margin-top:8px;"><a href="${esc(safeUrl(o.cta.url))}" style="display:inline-block;background:${esc(accent)};color:#ffffff;font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px;text-decoration:none;">${esc(o.cta.label)}</a></div>`

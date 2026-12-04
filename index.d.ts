@@ -11,7 +11,7 @@ export function scoreListing(l: Signals, weights?: Weights): number
 export function rankListings<T extends Signals>(listings: T[], opts?: { limit?: number; weights?: Weights; exclude?: (l: T) => boolean }): Array<T & { score: number; rank: number }>
 
 export interface TopItem { rank?: number; title: string; url: string; tagline?: string; category?: string; logo?: string; isNew?: boolean }
-export interface OwnedItem { title: string; url?: string; statusLabel?: string; statusTone?: 'live' | 'hidden' | 'review' | 'off'; views?: number; clicks?: number; votes?: number; note?: string; cta?: { label: string; url: string } }
+export interface OwnedItem { title: string; url?: string; statusLabel?: string; statusTone?: 'live' | 'hidden' | 'review' | 'off'; views?: number; clicks?: number; installs?: number; votes?: number; comments?: number; reviews?: number; note?: string; cta?: { label: string; url: string } }
 export interface DigestInput {
   site: { name: string; url: string; accent?: string }
   issue?: { key?: string; dateLabel?: string }
