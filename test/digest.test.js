@@ -99,6 +99,17 @@ test('renderDigest escapes submitter text and carries unsubscribe in both parts'
   assert.throws(() => renderDigest({ site: { name: 'x', url: 'https://x' }, links: {} }))
 })
 
+test('renderDigest lists only weekly metrics the site actually tracks', () => {
+  const out = renderDigest({
+    site: { name: 'Directory', url: 'https://directory.test' },
+    owned: [{ title: 'My listing', url: 'https://directory.test/manage', installs: 4, comments: 0 }],
+    links: { unsubscribe: 'https://directory.test/unsubscribe?t=x' },
+  })
+  assert.ok(out.text.includes('This week: 4 installs · 0 comments'))
+  assert.ok(!out.text.includes('views'))
+  assert.ok(!out.html.includes('views'))
+})
+
 test('sendResendBatches chunks, maps ids in order, retries a 429 once', async () => {
   const calls = []
   let first = true
