@@ -28,6 +28,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const METRICS = [
   ['views', 'views'],
   ['clicks', 'clicks'],
+  ['applications', 'applications'],
   ['follows', 'new follows'],
   ['posts', 'new posts'],
   ['installs', 'installs'],
