@@ -60,6 +60,20 @@ test('ranking and owner metrics support weekly follows and posts', () => {
   assert.ok(out.text.includes('This week: 3 new follows · 15 new posts'))
 })
 
+test('job applications are a first-class weekly signal and owner metric', () => {
+  const ranked = rankListings([
+    { id: 'views', title: 'Views', views: 20 },
+    { id: 'applications', title: 'Applications', applications: 2 },
+  ])
+  assert.deepEqual(ranked.map((item) => item.id), ['applications', 'views'])
+  const out = renderDigest({
+    site: { name: 'Jobs', url: 'https://jobs.example' },
+    owned: [{ title: 'My job', applications: 2 }],
+    links: { unsubscribe: 'https://jobs.example/unsubscribe' },
+  })
+  assert.ok(out.text.includes('This week: 2 applications'))
+})
+
 test('unsubscribe headers are RFC 8058 one-click', () => {
   const h = unsubscribeHeaders({ url: 'https://x.test/u?t=1', mailto: 'unsub@x.test' })
   assert.equal(h['List-Unsubscribe'], '<https://x.test/u?t=1>, <mailto:unsub@x.test?subject=unsubscribe>')
