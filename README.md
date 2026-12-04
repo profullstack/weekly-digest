@@ -9,7 +9,7 @@ with **one-click unsubscribe**. Zero dependencies; runs in Node 18+, Bun and Den
 ```js
 import {
   issueKey, isDue, weekWindow, rankListings, renderDigest,
-  unsubscribeHeaders, sendResendBatches, resendLastEvent, isSuppressingEvent, makeToken,
+  unsubscribeHeaders, sendBatches, sendResendBatches, resendLastEvent, isSuppressingEvent, makeToken,
 } from '@profullstack/weekly-digest'
 
 if (isDue(new Date(), { weekday: 2, hour: 15 })) {         // Tuesday 15:00 UTC
@@ -17,7 +17,8 @@ if (isDue(new Date(), { weekday: 2, hour: 15 })) {         // Tuesday 15:00 UTC
   const top = rankListings(weekSignals, { limit: 10 })     // views/clicks/votes/isNew...
   const { subject, text, html } = renderDigest({ site, top, owned, upgrade, promo, links })
   const headers = unsubscribeHeaders({ url: links.unsubscribe })
-  const results = await sendResendBatches(messages, { apiKey, pauseMs: 600 })
+  const results = await sendBatches(messages, { send: siteMailer, batchSize: 50, concurrency: 1 })
+  // Resend batch endpoint remains available through sendResendBatches.
 }
 // later: for each sent id, isSuppressingEvent(await resendLastEvent(id, { apiKey })) -> suppress
 ```
@@ -30,8 +31,9 @@ What the site owns (storage, who is subscribed, which numbers it has):
   show a page on GET.
 - **One send per week:** claim the issue with a UNIQUE `issueKey()`, and each recipient with
   UNIQUE `(issue, email)` before sending, so a crash sends nothing twice.
-- **Throttle:** Resend's limit is per account (shared by every site on it). Send a few batches
-  per scheduler tick, not the whole list at once.
+- **Transport:** sendBatches adapts a site's one-message mail transport and isolates
+  per-recipient failures; sendResendBatches uses Resend's batch endpoint. Send a few
+  batches per scheduler tick, not the whole list at once.
 - **Bounces:** keep the Resend id of every send; sweep `resendLastEvent()` a day later and mark
   `bounced`/`complained`/`suppressed` addresses suppressed for good.
 
