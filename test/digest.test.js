@@ -11,6 +11,7 @@ import {
   makeToken,
   safeEqual,
   isSuppressingEvent,
+  sendBatches,
   sendResendBatches,
 } from '../src/index.js'
 
@@ -116,4 +117,23 @@ test('sendResendBatches chunks, maps ids in order, retries a 429 once', async ()
   assert.equal(res.length, 150)
   assert.equal(res[0].id, 'id-u0@x.io')
   assert.equal(res[149].id, 'id-u149@x.io')
+})
+
+test('sendBatches adapts an existing transport, preserves order, and isolates failures', async () => {
+  const calls = []
+  const messages = Array.from({ length: 5 }, (_, i) => ({ to: `u${i}@x.io`, subject: 's' }))
+  const results = await sendBatches(messages, {
+    batchSize: 2,
+    concurrency: 1,
+    send: async (message) => {
+      calls.push(message.to)
+      if (message.to === 'u2@x.io') throw new Error('provider refused recipient')
+      return { id: `mail-${message.to}` }
+    },
+  })
+  assert.deepEqual(calls, messages.map((m) => m.to))
+  assert.deepEqual(results[0], { to: 'u0@x.io', id: 'mail-u0@x.io' })
+  assert.deepEqual(results[2], { to: 'u2@x.io', id: null, error: 'provider refused recipient' })
+  assert.deepEqual(results[4], { to: 'u4@x.io', id: 'mail-u4@x.io' })
+  await assert.rejects(sendBatches([], {}), /send function is required/)
 })

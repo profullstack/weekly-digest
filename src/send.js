@@ -9,6 +9,33 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+/** Send through a site's existing one-message mail transport. */
+export async function sendBatches(messages, { send, pauseMs = 0, batchSize = 50, concurrency = 1 } = {}) {
+  if (typeof send !== 'function') throw new Error('send function is required')
+  if (!Number.isInteger(batchSize) || batchSize < 1) throw new Error('batchSize must be a positive integer')
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('concurrency must be a positive integer')
+  const out = []
+  for (let i = 0; i < messages.length; i += batchSize) {
+    if (i > 0 && pauseMs > 0) await sleep(pauseMs)
+    const chunk = messages.slice(i, i + batchSize)
+    for (let j = 0; j < chunk.length; j += concurrency) {
+      const group = chunk.slice(j, j + concurrency)
+      const results = await Promise.all(group.map(async (message) => {
+        const to = firstTo(message)
+        try {
+          const result = await send(message)
+          if (result === false) return { to, id: null, error: 'transport reported not sent' }
+          return { to, id: typeof result === 'string' ? result : result?.id ?? null }
+        } catch (error) {
+          return { to, id: null, error: String(error?.message ?? error).slice(0, 300) }
+        }
+      }))
+      out.push(...results)
+    }
+  }
+  return out
+}
+
 export async function sendResendBatches(messages, { apiKey, pauseMs = 600, batchSize = 100, fetchImpl = fetch } = {}) {
   if (!apiKey) throw new Error('apiKey is required')
   const out = []

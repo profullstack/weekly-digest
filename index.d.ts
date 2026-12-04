@@ -34,5 +34,11 @@ export function safeEqual(a: unknown, b: unknown): boolean
 export const SUPPRESSING_EVENTS: readonly string[]
 export function isSuppressingEvent(event: unknown): boolean
 
+export function sendBatches(messages: Array<Record<string, unknown>>, opts: {
+  send: (message: Record<string, unknown>) => Promise<unknown> | unknown
+  pauseMs?: number
+  batchSize?: number
+  concurrency?: number
+}): Promise<Array<{ to: string; id: string | null; error?: string }>>
 export function sendResendBatches(messages: Array<Record<string, unknown>>, opts: { apiKey: string; pauseMs?: number; batchSize?: number; fetchImpl?: typeof fetch }): Promise<Array<{ to: string; id: string | null; error?: string }>>
 export function resendLastEvent(id: string, opts: { apiKey: string; fetchImpl?: typeof fetch }): Promise<string | null>
