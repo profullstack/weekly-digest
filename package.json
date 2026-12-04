@@ -1,0 +1,20 @@
+{
+  "name": "@profullstack/weekly-digest",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Weekly \"top listings + your listings\" digest for directory sites: real-signal ranking, email rendering, RFC 8058 one-click unsubscribe, bounce suppression and throttled Resend batches.",
+  "keywords": ["email", "newsletter", "digest", "directory", "list-unsubscribe", "resend", "profullstack"],
+  "repository": { "type": "git", "url": "git+https://github.com/profullstack/weekly-digest.git" },
+  "homepage": "https://github.com/profullstack/weekly-digest#readme",
+  "bugs": { "url": "https://github.com/profullstack/weekly-digest/issues" },
+  "license": "MIT",
+  "author": "Profullstack, Inc.",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./src/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "index.d.ts", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" }
+}

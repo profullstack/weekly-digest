@@ -1,0 +1,119 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  issueKey,
+  sendTime,
+  isDue,
+  rankListings,
+  scoreListing,
+  renderDigest,
+  unsubscribeHeaders,
+  makeToken,
+  safeEqual,
+  isSuppressingEvent,
+  sendResendBatches,
+} from '../src/index.js'
+
+test('issueKey follows ISO weeks across year ends', () => {
+  assert.equal(issueKey(new Date('2026-12-04T10:00:00Z')), '2026-W49')
+  assert.equal(issueKey(new Date('2027-01-01T10:00:00Z')), '2026-W53')
+  assert.equal(issueKey(new Date('2024-12-30T10:00:00Z')), '2025-W01')
+})
+
+test('sendTime/isDue: Tuesday 15:00 UTC of the current ISO week', () => {
+  const fri = new Date('2026-12-04T10:00:00Z')
+  assert.equal(sendTime(fri).toISOString(), '2026-12-01T15:00:00.000Z')
+  assert.equal(isDue(fri), true)
+  assert.equal(isDue(new Date('2026-11-30T23:00:00Z')), false) // Monday
+  assert.equal(isDue(new Date('2026-12-01T14:59:00Z')), false)
+  assert.equal(isDue(new Date('2026-12-06T23:59:00Z')), true) // Sunday still same week
+})
+
+test('rankListings uses real signals, drops zero activity, breaks ties stably', () => {
+  const ranked = rankListings(
+    [
+      { id: 'a', title: 'A', views: 120 },
+      { id: 'b', title: 'B', views: 10, votes: 6 },
+      { id: 'c', title: 'C', isNew: true },
+      { id: 'd', title: 'D' },
+      { id: 'e', title: 'E', views: 25 },
+      { id: 'f', title: 'Adult', views: 1000, adult: true },
+    ],
+    { limit: 3, exclude: (l) => l.adult },
+  )
+  assert.deepEqual(ranked.map((l) => [l.id, l.rank]), [['a', 1], ['b', 2], ['c', 3]])
+  assert.equal(scoreListing({ views: -5, clicks: 'x' }), 0)
+})
+
+test('unsubscribe headers are RFC 8058 one-click', () => {
+  const h = unsubscribeHeaders({ url: 'https://x.test/u?t=1', mailto: 'unsub@x.test' })
+  assert.equal(h['List-Unsubscribe'], '<https://x.test/u?t=1>, <mailto:unsub@x.test?subject=unsubscribe>')
+  assert.equal(h['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
+  assert.throws(() => unsubscribeHeaders({ url: 'http://x.test' }))
+})
+
+test('tokens and suppression', () => {
+  const t = makeToken()
+  assert.match(t, /^[A-Za-z0-9_-]{32}$/)
+  assert.equal(safeEqual(t, t), true)
+  assert.equal(safeEqual(t, makeToken()), false)
+  assert.equal(safeEqual('', ''), false)
+  for (const e of ['bounced', 'complained', 'suppressed']) assert.equal(isSuppressingEvent(e), true)
+  assert.equal(isSuppressingEvent('delivered'), false)
+  assert.equal(isSuppressingEvent('delivery_delayed'), false)
+})
+
+test('renderDigest escapes submitter text and carries unsubscribe in both parts', () => {
+  const out = renderDigest({
+    site: { name: 'SaaSRow', url: 'https://saasrow.example' },
+    issue: { dateLabel: 'Dec 1, 2026' },
+    top: [
+      { rank: 1, title: '<script>x</script>Tool', url: 'https://saasrow.example/software/1', tagline: 'Fast & "good"', isNew: true },
+      { rank: 2, title: 'Two', url: 'javascript:alert(1)' },
+    ],
+    owned: [
+      {
+        title: 'Mine',
+        url: 'https://saasrow.example/manage/t',
+        statusLabel: 'Live',
+        statusTone: 'live',
+        views: 1234,
+        clicks: 5,
+        votes: 2,
+        cta: { label: 'Feature it', url: 'https://saasrow.example/featured' },
+      },
+    ],
+    upgrade: { label: 'See listing plans', url: 'https://saasrow.example/featured' },
+    promo: { text: 'More from the network', html: '<p>promo</p>' },
+    links: { unsubscribe: 'https://saasrow.example/u?t=abc', preferences: 'https://saasrow.example/digest?t=abc' },
+  })
+  assert.match(out.subject, /^Top 2 on SaaSRow this week: .*Tool and more$/)
+  assert.ok(!out.html.includes('<script>'))
+  assert.ok(out.html.includes('&lt;script&gt;'))
+  assert.ok(!out.html.includes('javascript:'))
+  assert.ok(out.html.includes('https://saasrow.example/u?t=abc'))
+  assert.ok(out.text.includes('Unsubscribe in one click: https://saasrow.example/u?t=abc'))
+  assert.ok(out.text.includes('1,234 views'))
+  assert.ok(out.html.includes('<p>promo</p>'))
+  assert.throws(() => renderDigest({ site: { name: 'x', url: 'https://x' }, links: {} }))
+})
+
+test('sendResendBatches chunks, maps ids in order, retries a 429 once', async () => {
+  const calls = []
+  let first = true
+  const fetchImpl = async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push(body.length)
+    if (first) {
+      first = false
+      return new Response('slow down', { status: 429 })
+    }
+    return new Response(JSON.stringify({ data: body.map((m) => ({ id: `id-${m.to}` })) }), { status: 200 })
+  }
+  const msgs = Array.from({ length: 150 }, (_, i) => ({ to: `u${i}@x.io`, subject: 's', text: 't' }))
+  const res = await sendResendBatches(msgs, { apiKey: 'k', pauseMs: 1, fetchImpl })
+  assert.deepEqual(calls, [100, 100, 50])
+  assert.equal(res.length, 150)
+  assert.equal(res[0].id, 'id-u0@x.io')
+  assert.equal(res[149].id, 'id-u149@x.io')
+})
